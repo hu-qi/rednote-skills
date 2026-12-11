@@ -12,7 +12,10 @@ fn fixture() -> PathBuf {
         .unwrap()
         .as_nanos();
     let sequence = FIXTURE_SEQUENCE.fetch_add(1, Ordering::Relaxed);
-    let root = std::env::temp_dir().join(format!("repodoctor-acceptance-{}-{nonce}-{sequence}", std::process::id()));
+    let root = std::env::temp_dir().join(format!(
+        "repodoctor-acceptance-{}-{nonce}-{sequence}",
+        std::process::id()
+    ));
     fs::create_dir_all(root.join(".github/workflows")).unwrap();
     root
 }
@@ -45,13 +48,19 @@ fn reports_rule_ids_without_leaking_source() {
     fs::write(
         root.join(".github/workflows/unsafe.yml"),
         "permissions: write-all\non: [pull_request_target]\n",
-    ).unwrap();
+    )
+    .unwrap();
     fs::write(
         root.join("process.py"),
         "import subprocess\nsubprocess.run('SECRET_DEMO_NEVER_PRINT', shell=True)\n",
-    ).unwrap();
+    )
+    .unwrap();
     fs::write(root.join("web.ts"), "const value = eval(input);\n").unwrap();
-    fs::write(root.join("identity.pem"), "-----BEGIN RSA PRIVATE KEY-----\nSECRET_DEMO_NEVER_PRINT\n-----END RSA PRIVATE KEY-----\n").unwrap();
+    fs::write(
+        root.join("identity.pem"),
+        "-----BEGIN RSA PRIVATE KEY-----\nSECRET_DEMO_NEVER_PRINT\n-----END RSA PRIVATE KEY-----\n",
+    )
+    .unwrap();
 
     let report = run(&root, "json");
     assert!(report.contains("RD001"));
@@ -71,9 +80,17 @@ fn reports_rule_ids_without_leaking_source() {
 fn ignores_irrelevant_files_and_comments() {
     let root = fixture();
     fs::write(root.join("README.yaml"), "permissions: write-all\n").unwrap();
-    fs::write(root.join("safe.py"), "# subprocess.run(user, shell=True)\nprint('shell=True')\n").unwrap();
+    fs::write(
+        root.join("safe.py"),
+        "# subprocess.run(user, shell=True)\nprint('shell=True')\n",
+    )
+    .unwrap();
     fs::write(root.join("safe.js"), "// eval(user);\n").unwrap();
-    fs::write(root.join(".github/workflows/safe.yml"), "permissions: read-all\n").unwrap();
+    fs::write(
+        root.join(".github/workflows/safe.yml"),
+        "permissions: read-all\n",
+    )
+    .unwrap();
     let result = run(&root, "json");
     assert!(result.contains("\"total_findings\":0"));
     fs::remove_dir_all(root).unwrap();

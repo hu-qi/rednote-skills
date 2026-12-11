@@ -52,10 +52,19 @@ mod tests {
     use crate::Finding;
     #[test]
     fn creates_sarif_with_safe_escaping() {
-        let report=Report{scanned:1, skipped:0,truncated:false,findings:vec![
-            Finding{rule:"RD001",severity:"high",path:"a\"test.yml".into(),line:1,evidence:"Broad workflow write permission"}
-        ]};
-        let data=sarif_report(&report);
+        let report = Report {
+            scanned: 1,
+            skipped: 0,
+            truncated: false,
+            findings: vec![Finding {
+                rule: "RD001",
+                severity: "high",
+                path: "a\"test.yml".into(),
+                line: 1,
+                evidence: "Broad workflow write permission",
+            }],
+        };
+        let data = sarif_report(&report);
         assert!(data.contains("\"version\":\"2.1.0\""));
         assert!(data.contains("a\\\"test.yml"));
         assert!(data.contains("\"verified\":false"));

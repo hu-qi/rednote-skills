@@ -4,8 +4,16 @@ use std::collections::VecDeque;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
-    SessionStart, Thinking, ToolStart, ToolDone, ApprovalWait,
-    TaskSuccess, TaskFailure, SessionIdle, Feed, Cheer,
+    SessionStart,
+    Thinking,
+    ToolStart,
+    ToolDone,
+    ApprovalWait,
+    TaskSuccess,
+    TaskFailure,
+    SessionIdle,
+    Feed,
+    Cheer,
 }
 impl Kind {
     pub fn parse(s: &str) -> Option<Self> {
@@ -40,7 +48,12 @@ impl Kind {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Source { CodeArts, OpenCode, Manual, Demo }
+pub enum Source {
+    CodeArts,
+    OpenCode,
+    Manual,
+    Demo,
+}
 impl Source {
     pub fn parse(s: &str) -> Option<Self> {
         Some(match s {
@@ -53,20 +66,34 @@ impl Source {
     }
     pub const fn as_str(self) -> &'static str {
         match self {
-            Self::CodeArts => "codearts", Self::OpenCode => "opencode",
-            Self::Manual => "manual", Self::Demo => "demo",
+            Self::CodeArts => "codearts",
+            Self::OpenCode => "opencode",
+            Self::Manual => "manual",
+            Self::Demo => "demo",
         }
     }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Mood { Idle, Focus, Busy, Waiting, Happy, Worried, Resting }
+pub enum Mood {
+    Idle,
+    Focus,
+    Busy,
+    Waiting,
+    Happy,
+    Worried,
+    Resting,
+}
 impl Mood {
     pub const fn as_str(self) -> &'static str {
         match self {
-            Self::Idle => "idle", Self::Focus => "focus", Self::Busy => "busy",
-            Self::Waiting => "waiting", Self::Happy => "happy",
-            Self::Worried => "worried", Self::Resting => "resting",
+            Self::Idle => "idle",
+            Self::Focus => "focus",
+            Self::Busy => "busy",
+            Self::Waiting => "waiting",
+            Self::Happy => "happy",
+            Self::Worried => "worried",
+            Self::Resting => "resting",
         }
     }
 }
@@ -94,9 +121,16 @@ pub struct PetState {
 impl Default for PetState {
     fn default() -> Self {
         Self {
-            energy: 75, joy: 76, xp: 0, tasks_done: 0, streak: 0,
-            mood: Mood::Idle, last_source: Source::Manual,
-            last_kind: Kind::SessionIdle, events: 0, history: VecDeque::new(),
+            energy: 75,
+            joy: 76,
+            xp: 0,
+            tasks_done: 0,
+            streak: 0,
+            mood: Mood::Idle,
+            last_source: Source::Manual,
+            last_kind: Kind::SessionIdle,
+            events: 0,
+            history: VecDeque::new(),
         }
     }
 }
@@ -147,24 +181,48 @@ impl PetState {
                 self.joy = self.joy.saturating_add(13).min(100);
             }
         }
-        self.history.push_front(EventRecord { sequence: self.events, source, kind });
-        while self.history.len() > 16 { self.history.pop_back(); }
+        self.history.push_front(EventRecord {
+            sequence: self.events,
+            source,
+            kind,
+        });
+        while self.history.len() > 16 {
+            self.history.pop_back();
+        }
     }
 
-    pub fn level(&self) -> u32 { (1 + self.xp / 60).min(1000) }
+    pub fn level(&self) -> u32 {
+        (1 + self.xp / 60).min(1000)
+    }
 
     /// JSON fields are enumerated or numeric, so source input cannot leak into outputs.
     pub fn to_json(&self) -> String {
-        let records = self.history.iter()
-            .map(|e| format!(
-                r#"{{"number":{},"source":"{}","kind":"{}"}}"#,
-                e.sequence, e.source.as_str(), e.kind.as_str()))
-            .collect::<Vec<_>>().join(",");
+        let records = self
+            .history
+            .iter()
+            .map(|e| {
+                format!(
+                    r#"{{"number":{},"source":"{}","kind":"{}"}}"#,
+                    e.sequence,
+                    e.source.as_str(),
+                    e.kind.as_str()
+                )
+            })
+            .collect::<Vec<_>>()
+            .join(",");
         format!(
             r#"{{"schema_version":1,"energy":{},"joy":{},"xp":{},"level":{},"tasks_done":{},"streak":{},"mood":"{}","last_source":"{}","last_kind":"{}","events":{},"history":[{}]}}"#,
-            self.energy, self.joy, self.xp, self.level(), self.tasks_done, self.streak,
-            self.mood.as_str(), self.last_source.as_str(), self.last_kind.as_str(),
-            self.events, records
+            self.energy,
+            self.joy,
+            self.xp,
+            self.level(),
+            self.tasks_done,
+            self.streak,
+            self.mood.as_str(),
+            self.last_source.as_str(),
+            self.last_kind.as_str(),
+            self.events,
+            records
         )
     }
 }
@@ -185,7 +243,9 @@ mod tests {
         p.apply(Source::CodeArts, Kind::ToolStart);
         assert_eq!(p.mood, Mood::Busy);
         p.apply(Source::CodeArts, Kind::ToolDone);
-        for _ in 0..3 { p.apply(Source::OpenCode, Kind::TaskSuccess); }
+        for _ in 0..3 {
+            p.apply(Source::OpenCode, Kind::TaskSuccess);
+        }
         assert_eq!((p.tasks_done, p.streak, p.level()), (3, 3, 2));
         p.apply(Source::OpenCode, Kind::TaskFailure);
         assert_eq!(p.streak, 0);
@@ -198,8 +258,13 @@ mod tests {
             p.apply(Source::Demo, Kind::Feed);
             p.apply(Source::Demo, Kind::Cheer);
         }
-        assert_eq!((p.energy, p.joy, p.events, p.history.len()), (100, 100, 500, 16));
-        for _ in 0..300 { p.apply(Source::Manual, Kind::ToolStart); }
+        assert_eq!(
+            (p.energy, p.joy, p.events, p.history.len()),
+            (100, 100, 500, 16)
+        );
+        for _ in 0..300 {
+            p.apply(Source::Manual, Kind::ToolStart);
+        }
         assert_eq!(p.energy, 0);
     }
     #[test]
